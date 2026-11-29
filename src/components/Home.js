@@ -302,10 +302,10 @@ function showDevicePopup(device, marker) {
   activeMarkerRef.current = marker;
 
   // Preserve existing marker status colours
-  const glowColor =
-    device.status === "Available" ? "#04BFBF" :
-    device.status === "Occupied" ? "#F2A007" :
-    "#888888";
+const glowColor =
+  device.status === "Available" ? "#00DCC5" :
+  device.status === "Occupied" ? "#FF8A3D" :
+  "#9AA4AA";
 
   // Highlight selected marker
   smoothEnlargeMarker(marker, glowColor);
@@ -318,7 +318,7 @@ function showDevicePopup(device, marker) {
 function smoothEnlargeMarker(marker, glowColor) {
   if (!marker) return;
 
-  marker.style.transform = "scale(1.2)";
+  marker.style.transform = "scale(1.14)";
   marker.style.filter = `drop-shadow(0 0 7px ${glowColor})`;
 }
 

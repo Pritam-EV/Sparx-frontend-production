@@ -17,11 +17,10 @@ import {
   useMap,
 } from "react-leaflet";
 
-import MarkerClusterGroup from "react-leaflet-cluster";
+
 
 import "leaflet/dist/leaflet.css";
-import "react-leaflet-cluster/dist/assets/MarkerCluster.css";
-import "react-leaflet-cluster/dist/assets/MarkerCluster.Default.css";
+
 
 // ======================================================
 // CONFIGURATION
@@ -113,51 +112,80 @@ const getNormalizedStatus = (status) => {
 // INDIVIDUAL CHARGER ICON
 // ======================================================
 
+
+// ======================================================
+// INDIVIDUAL CHARGER LOCATION PIN
+// ======================================================
+
 const createDeviceIcon = (device) => {
   const color = getDeviceColor(device.status);
   const status = getNormalizedStatus(device.status);
 
-  const html = `
-    <div class="viz-device-marker">
-      <div
-        class="viz-device-marker-inner viz-marker-${status}"
-        role="img"
-        aria-label="${status} charger"
-      >
-        <div class="viz-device-marker-core">
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            width="24"
-            height="24"
-            viewBox="0 0 24 24"
-            fill="none"
-            aria-hidden="true"
-          >
-            <path
-              d="M13.2 2.5L5.5 13h5.2l-.8 8.5L18.5 10h-5.3V2.5Z"
-              fill="${color}"
-              stroke="${color}"
-              stroke-width="1.1"
-              stroke-linejoin="round"
-            />
-          </svg>
-        </div>
-      </div>
-    </div>
-  `;
 
-  const icon = L.divIcon({
+const html = `
+  <div class="viz-device-marker">
+    <div
+      class="viz-device-marker-inner viz-marker-${status}"
+      role="img"
+      aria-label="${status} VIZ charging point"
+    >
+      <svg
+        class="viz-device-pin"
+        xmlns="http://www.w3.org/2000/svg"
+        viewBox="0 0 48 58"
+        width="48"
+        height="58"
+        aria-hidden="true"
+      >
+        <defs>
+          <linearGradient id="pin-${status}" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="${color}" />
+            <stop offset="100%" stop-color="#102b35" />
+          </linearGradient>
+
+          <filter id="glow-${status}" x="-80%" y="-80%" width="260%" height="260%">
+            <feGaussianBlur stdDeviation="1.8" result="blur"/>
+            <feMerge>
+              <feMergeNode in="blur"/>
+              <feMergeNode in="SourceGraphic"/>
+            </feMerge>
+          </filter>
+        </defs>
+
+        <!-- Coloured location pin -->
+        <path
+          class="viz-device-pin-shape"
+          d="M24 2.5 C12.7 2.5 3.5 11.7 3.5 23 C3.5 36.2 24 55.5 24 55.5 C24 55.5 44.5 36.2 44.5 23 C44.5 11.7 35.3 2.5 24 2.5Z"
+          fill="url(#pin-${status})"
+          stroke="${color}"
+          stroke-width="1.5"
+          stroke-linejoin="round"
+        />
+
+
+        <!-- EV bolt -->
+        <path
+          d="M26.5 12.5 L17.5 23.5 H23.2 L21.5 32 L30.5 20.5 H24.8 Z"
+          fill="${color}"
+          stroke="${color}"
+          stroke-width="0.65"
+          stroke-linejoin="round"
+          filter="url(#glow-${status})"
+        />
+
+
+      </svg>
+    </div>
+  </div>
+`;
+
+
+  return L.divIcon({
     html,
     className: "viz-device-marker-host",
-    iconSize: [48, 48],
-    iconAnchor: [24, 24],
+    iconSize: [48, 58],
+    iconAnchor: [24, 56],
   });
-
-  // Store status on the icon so cluster creation can
-  // calculate the status composition of its children.
-  icon.options.vizStatus = status;
-
-  return icon;
 };
 
 // ======================================================
@@ -309,8 +337,9 @@ const LocateControl = () => {
   );
 };
 
+
 // ======================================================
-// CLUSTERED DEVICE MARKERS
+// INDIVIDUAL DEVICE MARKERS — NO CLUSTERING
 // ======================================================
 
 const DeviceMarkers = ({
@@ -334,32 +363,7 @@ const DeviceMarkers = ({
   }, [devices]);
 
   return (
-    <MarkerClusterGroup
-      chunkedLoading={true}
-      maxClusterRadius={65}
-      spiderfyOnMaxZoom={true}
-      spiderfyOnEveryZoom={false}
-      spiderfyDistanceMultiplier={1.5}
-      zoomToBoundsOnClick={true}
-      showCoverageOnHover={false}
-      animate={true}
-      disableClusteringAtZoom={18}
-      animateAddingMarkers={false}
-      removeOutsideVisibleBounds={true}
-      iconCreateFunction={createClusterIcon}
-      spiderLegPolylineOptions={{
-        weight: 1.5,
-        color: "#04BFBF",
-        opacity: 0.75,
-      }}
-      polygonOptions={{
-        color: "#04BFBF",
-        weight: 1,
-        opacity: 0.35,
-        fillColor: "#04BFBF",
-        fillOpacity: 0.06,
-      }}
-    >
+    <>
       {validDevices.map((device, index) => {
         const id = String(
           device.device_id ||
@@ -375,7 +379,14 @@ const DeviceMarkers = ({
             key={`${id}-${getNormalizedStatus(device.status)}`}
             position={[device.lat, device.lng]}
             icon={icon}
-            title={device.device_id || device.serial_no || "VIZ Charger"}
+            title={
+              device.location ||
+              device.device_id ||
+              device.serial_no ||
+              "VIZ Charging Point"
+            }
+            riseOnHover={true}
+            riseOffset={350}
             eventHandlers={{
               click: (event) => {
                 const markerElement =
@@ -386,8 +397,7 @@ const DeviceMarkers = ({
                     ".viz-device-marker-inner"
                   );
 
-                // Preserve Home.js popup callback.
-                // Second argument is the marker inner element.
+                // Keep the existing Home.js popup callback.
                 if (onDeviceClickRef.current) {
                   onDeviceClickRef.current(
                     device,
@@ -399,9 +409,10 @@ const DeviceMarkers = ({
           />
         );
       })}
-    </MarkerClusterGroup>
+    </>
   );
 };
+
 
 // ======================================================
 // MAIN VIZ MAP COMPONENT
@@ -544,11 +555,11 @@ const VizMap = ({
 
         <LocateControl />
 
-        {/* Clustered chargers */}
-        <DeviceMarkers
-          devices={devices}
-          onDeviceClickRef={onDeviceClickRef}
-        />
+{/* Individual charging point markers */}
+<DeviceMarkers
+  devices={devices}
+  onDeviceClickRef={onDeviceClickRef}
+/>
 
       </MapContainer>
 

@@ -561,7 +561,7 @@ html, body, #root {
 }
 
 /* ==========================================
-   INDIVIDUAL CHARGER MARKERS
+   VIZ INDIVIDUAL CHARGER LOCATION PINS
 ========================================== */
 
 .viz-device-marker-host {
@@ -571,212 +571,79 @@ html, body, #root {
 
 .viz-device-marker {
   width: 48px;
-  height: 48px;
+  height: 58px;
 
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
 
   background: transparent;
 }
 
 .viz-device-marker-inner {
-  width: 42px;
-  height: 42px;
+  width: 48px;
+  height: 58px;
 
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  display: block;
 
-  border-radius: 50%;
-
-  background: #10242a;
-
-  border: 2px solid #04bfbf;
-
-  box-shadow:
-    0 0 0 4px rgba(4, 191, 191, 0.12),
-    0 4px 14px rgba(0, 0, 0, 0.32),
-    0 0 14px rgba(4, 191, 191, 0.2);
-
-  transform-origin: center center;
+  transform-origin: 50% 88%;
 
   transition:
-    transform 200ms ease,
-    box-shadow 200ms ease,
-    border-color 200ms ease;
+    transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    filter 200ms ease;
 
   cursor: pointer;
 }
 
-.viz-device-marker-core {
-  width: 30px;
-  height: 30px;
-
-  display: flex;
-  align-items: center;
-  justify-content: center;
-
-  border-radius: 50%;
-
-  background: rgba(255, 255, 255, 0.045);
-}
-
-.viz-device-marker-core svg {
-  width: 23px;
-  height: 23px;
+.viz-device-pin {
   display: block;
+  width: 48px;
+  height: 58px;
+  overflow: visible;
 }
 
-/* Available */
 
-.viz-device-marker-inner.viz-marker-available {
-  border-color: #04bfbf;
+/* ==========================================
+   STATUS-COLOURED LOCATION PIN GLOW
+========================================== */
 
-  box-shadow:
-    0 0 0 4px rgba(4, 191, 191, 0.13),
-    0 4px 14px rgba(0, 0, 0, 0.3),
-    0 0 16px rgba(4, 191, 191, 0.23);
+/* Available — electric turquoise */
+
+.viz-device-marker-inner.viz-marker-available .viz-device-pin {
+  filter:
+    
+    drop-shadow(0 0 3px rgba(0, 220, 197, 0.75))
+    drop-shadow(0 0 1px rgba(0, 220, 197, 0.35));
 }
 
-/* Occupied */
+/* Occupied — vibrant orange */
 
-.viz-device-marker-inner.viz-marker-occupied {
-  border-color: #f2a007;
-
-  box-shadow:
-    0 0 0 4px rgba(242, 160, 7, 0.13),
-    0 4px 14px rgba(0, 0, 0, 0.3),
-    0 0 16px rgba(242, 160, 7, 0.2);
+.viz-device-marker-inner.viz-marker-occupied .viz-device-pin {
+  filter:
+    
+    drop-shadow(0 0 1px rgba(255, 138, 61, 0.75))
+    drop-shadow(0 0 3px rgba(255, 138, 61, 0.35));
 }
 
-/* Offline */
+/* Offline — graphite silver */
 
-.viz-device-marker-inner.viz-marker-offline {
-  border-color: #888888;
-
-  box-shadow:
-    0 0 0 4px rgba(136, 136, 136, 0.12),
-    0 4px 14px rgba(0, 0, 0, 0.3);
+.viz-device-marker-inner.viz-marker-offline .viz-device-pin {
+  filter:
+    drop-shadow(0 2px 3px rgba(0, 0, 0, 0.3))
+    drop-shadow(0 0 5px rgba(145, 158, 165, 0.45));
 }
+
+
+/* Hover */
 
 .viz-device-marker-inner:hover {
-  transform: scale(1.12);
+  transform: scale(1.10);
 }
 
-/* ==========================================
-   PREMIUM NUMBERED CLUSTERS
-========================================== */
+/* Selected marker */
 
-.viz-cluster-icon {
-  background: transparent !important;
-  border: none !important;
-}
-
-.viz-cluster-shell {
-  position: relative;
-
-  width: var(--viz-cluster-size, 58px);
-  height: var(--viz-cluster-size, 58px);
-
-  display: flex;
-  align-items: center;
-  justify-content: center;
-
-  border-radius: 50%;
-
-  background: var(--viz-cluster-gradient);
-
-  box-shadow:
-    0 0 0 4px rgba(4, 191, 191, 0.12),
-    0 5px 18px rgba(0, 0, 0, 0.3),
-    0 0 18px rgba(4, 191, 191, 0.18);
-
-  transition:
-    transform 200ms ease,
-    box-shadow 200ms ease;
-
-  animation: viz-cluster-appear 220ms ease-out;
-}
-
-/* Dark inner circle */
-
-.viz-cluster-shell::before {
-  content: "";
-
-  position: absolute;
-  inset: 5px;
-
-  border-radius: 50%;
-
-  background: #10242a;
-
-  border: 1px solid rgba(255, 255, 255, 0.12);
-
-  box-shadow:
-    inset 0 2px 5px rgba(0, 0, 0, 0.3);
-}
-
-.viz-cluster-count {
-  position: relative;
-  z-index: 2;
-
-  color: #ffffff;
-
-  font-family: inherit;
-  font-size: 17px;
-  font-weight: 800;
-  line-height: 1;
-
-  letter-spacing: -0.5px;
-
-  font-variant-numeric: tabular-nums;
-
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
-
-  pointer-events: none;
-}
-
-/* Larger clusters */
-
-.viz-cluster-shell[style*="68px"] .viz-cluster-count {
-  font-size: 18px;
-}
-
-.viz-cluster-shell[style*="64px"] .viz-cluster-count {
-  font-size: 18px;
-}
-
-.viz-cluster-shell:hover {
-  transform: scale(1.08);
-
-  box-shadow:
-    0 0 0 5px rgba(4, 191, 191, 0.15),
-    0 7px 22px rgba(0, 0, 0, 0.35),
-    0 0 22px rgba(4, 191, 191, 0.24);
-}
-
-@keyframes viz-cluster-appear {
-  from {
-    opacity: 0;
-    transform: scale(0.78);
-  }
-
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
-/* ==========================================
-   CLUSTER SPIDERFY LINES
-========================================== */
-
-.viz-map-wrapper .leaflet-cluster-anim .leaflet-marker-icon,
-.viz-map-wrapper .leaflet-cluster-anim .leaflet-marker-shadow {
-  transition:
-    transform 0.25s ease,
-    opacity 0.25s ease;
+.viz-device-marker-inner:active {
+  transform: scale(1.06);
 }
 
 /* ==========================================
@@ -997,12 +864,7 @@ html, body, #root {
     height: 29px;
   }
 
-  .viz-cluster-shell {
-    box-shadow:
-      0 0 0 3px rgba(4, 191, 191, 0.12),
-      0 4px 14px rgba(0, 0, 0, 0.3),
-      0 0 14px rgba(4, 191, 191, 0.18);
-  }
+
 
   .viz-map-error {
     bottom: 76px;
@@ -1013,9 +875,6 @@ html, body, #root {
 /* Respect reduced-motion preferences */
 
 @media (prefers-reduced-motion: reduce) {
-  .viz-cluster-shell {
-    animation: none;
-  }
 
   .viz-device-marker-inner,
   .viz-map-theme-toggle,
