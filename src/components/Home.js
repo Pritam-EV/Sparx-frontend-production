@@ -5,20 +5,17 @@ import "../styles/appStyles.css";
 import { Box } from "@mui/material";
 import EvStationRoundedIcon from "@mui/icons-material/EvStationRounded";
 import ArrowForwardRoundedIcon from "@mui/icons-material/ArrowForwardRounded";
-import 'leaflet/dist/leaflet.css';
-import { MapContainer, TileLayer, Marker } from 'react-leaflet';
-import L from 'leaflet';
+import VizMap from "./VizMap";
 import FooterNav from "../components/FooterNav";
 import AppHeader from "../components/AppHeader";
 
 const Home = () => {
   const navigate = useNavigate();
-const userMarkerRef = useRef(null);
-const mapRef = useRef(null);
-const defaultCenter = [18.5204, 73.8567];
-  const [map, setMap] = useState(null);
   const [devices, setDevices] = useState([]);
   const activeMarkerRef = useRef(null);
+  // Device popup state
+const [selectedDevice, setSelectedDevice] = useState(null);
+const [isDevicePopupOpen, setIsDevicePopupOpen] = useState(false);
   // State to force re-fetch
 const [reloadToggle, setReloadToggle] = useState(false);
 
@@ -231,145 +228,6 @@ const handleInstallViz = async () => {
   // Locate button handler uses map.setView
 
 
-const handleLocate = () => {
-  if (!mapRef.current) return;
-
-  const map = mapRef.current;
-
-  // Use Leaflet's built-in geolocation
-  map.locate({
-    setView: true,
-    maxZoom: 18,
-    enableHighAccuracy: true
-  });
-
-  map.once("locationfound", (e) => {
-    const { lat, lng } = e.latlng;
-
-    // Remove old marker if exists
-    if (userMarkerRef.current) {
-      map.removeLayer(userMarkerRef.current);
-    }
-
-    // Smooth fly animation
-    map.flyTo([lat, lng], 18, {
-      duration: 1.5
-    });
-
-    // Add blue circle marker
-    const circle = L.circleMarker([lat, lng], {
-      radius: 10,
-      color: "#136aec",
-      fillColor: "#2a93ee",
-      fillOpacity: 0.9,
-      weight: 2
-    }).addTo(map);
-
-    userMarkerRef.current = circle;
-  });
-
-  map.once("locationerror", (err) => {
-    console.warn("Location access denied or unavailable:", err);
-    alert("Location access is required to center the map.");
-  });
-};
-
-
-const attemptLocate = () => {
-  if (!mapRef.current) {
-    console.warn("[Locate] Map still not ready");
-    return;
-  }
-
-  if (!navigator.geolocation) {
-    console.warn("[Locate] Geolocation not supported");
-    mapRef.current.setView(defaultCenter, 12);
-    return;
-  }
-
-  navigator.geolocation.getCurrentPosition(
-    ({ coords }) => {
-      const latlng = [coords.latitude, coords.longitude];
-      // console.log("[Locate] Got position:", latlng);
-
-      mapRef.current.setView(latlng, 16, { animate: true });
-
-      if (userMarkerRef.current) {
-        mapRef.current.removeLayer(userMarkerRef.current);
-      }
-
-      const circle = L.circleMarker(latlng, {
-        radius: 10,
-        color: "#136aec",
-        fillColor: "#2a93ee",
-        fillOpacity: 0.9,
-        weight: 2
-      }).addTo(mapRef.current);
-
-      userMarkerRef.current = circle;
-    },
-    (err) => {
-      console.error("[Locate] Geolocation error:", err);
-      mapRef.current.setView(defaultCenter, 12);
-    },
-    { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
-  );
-};
-
-
-
-
-
-useEffect(() => {
-  if (navigator.geolocation) {
-    navigator.geolocation.getCurrentPosition(
-      () => {
-        // console.log("Location permission granted ✅");
-      },
-      (err) => {
-        console.warn("Location permission denied ❌", err);
-      }
-    );
-  }
-}, []);
-
-useEffect(() => {
-  if (!mapRef.current) return;
-
-  if (navigator.geolocation) {
-    navigator.geolocation.getCurrentPosition(
-      ({ coords }) => {
-        const latlng = [coords.latitude, coords.longitude];
-        mapRef.current.setView(latlng, 16, { animate: true });
-
-        // Add blue dot
-        if (userMarkerRef.current) {
-          mapRef.current.removeLayer(userMarkerRef.current);
-        }
-        const circle = L.circleMarker(latlng, {
-          radius: 10,
-          color: "#136aec",
-          fillColor: "#2a93ee",
-          fillOpacity: 0.9,
-          weight: 2
-        }).addTo(mapRef.current);
-
-        userMarkerRef.current = circle;
-      },
-      (err) => {
-        console.warn("Location permission denied ❌", err);
-        // fallback center
-        mapRef.current.setView(defaultCenter, 12);
-      },
-      { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
-    );
-  } else {
-    // fallback if geolocation not supported
-    mapRef.current.setView(defaultCenter, 12);
-  }
-}, []);
-
-
 
 useEffect(() => {
   let cancelled = false;
@@ -425,238 +283,53 @@ useEffect(() => {
 
 
 
-function showDevicePopup(device, marker) {
-  // Remove any existing popup
-  const oldPopup = document.getElementById("custom-popup");
-  if (oldPopup) oldPopup.remove();
-  document.removeEventListener("click", window._popupOutsideClick);
 
-    // Shrink old marker
+const closeDevicePopup = () => {
+  setIsDevicePopupOpen(false);
+
+  if (activeMarkerRef.current) {
+    smoothShrinkMarker(activeMarkerRef.current);
+    activeMarkerRef.current = null;
+  }
+};
+
+function showDevicePopup(device, marker) {
+  // Restore the previously selected marker
   if (activeMarkerRef.current && activeMarkerRef.current !== marker) {
     smoothShrinkMarker(activeMarkerRef.current);
   }
 
   activeMarkerRef.current = marker;
 
-  // Determine glow color
+  // Preserve existing marker status colours
   const glowColor =
     device.status === "Available" ? "#04BFBF" :
-    device.status === "Occupied" ? "#F2A007" : "#888888";
+    device.status === "Occupied" ? "#F2A007" :
+    "#888888";
 
+  // Highlight selected marker
   smoothEnlargeMarker(marker, glowColor);
 
-  // Build popup
-  const popupDiv = document.createElement("div");
-  popupDiv.id = "custom-popup";
-  popupDiv.innerHTML = `
-    <div id="popup-content" style="
-      position: fixed;
-      bottom: 60px;
-      left: 50%;
-      transform: translateX(-50%);
-      width: 90%;
-      max-width: 400px;
-      background: #FFFFFF;
-      border-radius: 12px;
-      box-shadow: 0 0 18px rgba(0,0,0,0.2);
-      padding: 16px;
-      font-family: 'Open Sans', sans-serif;
-      color: #011F26;
-      z-index: 2000;
-    ">
-      <button id="close-popup" style="
-        position: absolute;
-        top: 8px;
-        right: 10px;
-        background: transparent;
-        border: none;
-        font-size: 15px;
-        color: #011F26;
-        cursor: pointer;
-      ">×</button>
-
-      <div style="display: flex; align-items: center;">
-        <img src="${device.image || '/device-image.png'}" alt="Charger" style="
-          width: 80px;
-          height: 90px;
-          border-radius: 8px;
-          object-fit: cover;
-          margin-right: 8px;
-        " />
-
-        <div style="flex: 1;">
-          <div style="margin-bottom: 4px; font-size: 15px;">
-            <strong>Location: </strong> ${device.location || "Unknown"}
-          </div>
-
-          <div style="margin-bottom: 4px; font-size: 15px;">
-            <strong>Type: </strong> ${device.charger_type || "N/A"}
-          </div>
-
-          <div style="margin-bottom: 4px; font-size: 15px;">
-            <strong>Rate: </strong> ₹${device.rate || 0}/kWh
-          </div>
-
-          <div style="margin-bottom: 10px; display: flex; align-items: center;">
-            <strong>Status: </strong>
-            <span style="
-              display: inline-block;
-              width: 10px;
-              height: 10px;
-              border-radius: 50%;
-              background-color: ${device.status === "Available" ? "#20b000" : "#e00f00"};
-              margin-left: 6px;
-              margin-right: 6px;
-            "></span>
-            ${device.status}
-          </div>
-
-          <div style="display: flex; gap: 8px;">
-            <button id="connect-device" style="
-              flex: 2;
-              padding: 8px;
-              background: #04BFBF;
-              color: white;
-              border: none;
-              border-radius: 6px;
-              cursor: pointer;
-              font-weight: bold;
-              font-size: 14px;
-              display: flex;
-              align-items: center;
-              justify-content: center;
-            ">
-              Connect with Charger
-            </button>
-            <button id="get-directions" style="
-              flex: 0.6;
-              padding: 8px;
-              background: #F2A007;
-              color: #011F26;
-              border: none;
-              border-radius: 6px;
-              cursor: pointer;
-              font-weight: bold;
-              display: flex;
-              align-items: center;
-              justify-content: center;
-            ">
-              <svg xmlns="http://www.w3.org/2000/svg" height="20" viewBox="0 0 24 24" fill="#011F26">
-                <path d="M12 2L3 21l9-4 9 4-9-19z"/>
-              </svg>
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-  `;
-  document.body.appendChild(popupDiv);
-
-  // Animate marker
-  if (activeMarkerRef.current && activeMarkerRef.current !== marker) {
-    smoothShrinkMarker(activeMarkerRef.current);
-  }
-  activeMarkerRef.current = marker;
-  smoothEnlargeMarker(marker, device.status === "Available" ? "#04BFBF" : device.status === "Occupied" ? "#F2A007" : "#888");
-
-  // Close popup
-  const closePopup = () => {
-    document.getElementById("custom-popup")?.remove();
-    smoothShrinkMarker(marker);
-    activeMarkerRef.current = null;
-    document.removeEventListener("click", window._popupOutsideClick);
-  };
-  document.getElementById("close-popup")?.addEventListener("click", closePopup);
-
-  // Outside click handler (global reference)
-  window._popupOutsideClick = (event) => {
-    const popupEl = document.getElementById("custom-popup");
-    if (popupEl && !popupEl.contains(event.target)) {
-      closePopup();
-    }
-  };
-  setTimeout(() => {
-    document.addEventListener("click", window._popupOutsideClick);
-  }, 0);
-
-  // Buttons
-  // Buttons
-
-  document.getElementById("get-directions")?.addEventListener("click", () => {
-    closePopup();
-    getDirections(device.lat, device.lng);
-  });
+  // Update popup data and open it
+  setSelectedDevice(device);
+  setIsDevicePopupOpen(true);
 }
 
-
-
 function smoothEnlargeMarker(marker, glowColor) {
-    if (!marker) return;
-  marker.originalIcon = marker.getIcon(); // store original
-  let scale = 1;
-  const maxScale = 1.2;
-  const step = 0.1;
-  const interval = setInterval(() => {
-    if (scale >= maxScale) {
-      clearInterval(interval);
-    } else {
-      scale += step;
-      // Reuse the same glow filter logic for intermediate icons
-      const size = 48 * scale;
-      const anchorY = size * 1.1;
-      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 24 24">
-        <defs><filter id="glow" height="300%" width="300%" x="-75%" y="-75%">
-          <feDropShadow dx="0" dy="0" stdDeviation="3" flood-color="${glowColor}" flood-opacity="0.8"/>
-        </filter></defs>
-        <path d="M12 2C8 2 5 5.1 5 9c0 4.4 7 13 7 13s7-8.6 7-13c0-3.9-3-7-7-7z" 
-              fill="#121B22" filter="url(#glow)"/>
-        <path d="M13 7h-2l-1 4h2l-1 4 4-5h-2l1-3z" fill="${glowColor}"/>
-      </svg>`;
-      const url = "data:image/svg+xml;base64," + btoa(svg);
-      marker.setIcon(new L.Icon({ iconUrl: url, iconSize: [size, size], iconAnchor: [size/2, anchorY] }));
-    }
-  }, 30);
+  if (!marker) return;
+
+  marker.style.transform = "scale(1.2)";
+  marker.style.filter = `drop-shadow(0 0 7px ${glowColor})`;
 }
 
 function smoothShrinkMarker(marker) {
-    if (!marker || !marker.originalIcon) return;
-  marker.setIcon(marker.originalIcon); // restore
-  let scale = 1.2;
-  const minScale = 1.0;
-  const step = 0.1;
-  const glowColor = "#888888";
+  if (!marker) return;
 
-  const interval = setInterval(() => {
-    if (scale <= minScale) {
-      clearInterval(interval);
-      marker.setIcon(marker.originalIcon || marker.getIcon());
-    } else {
-      scale -= step;
-      const size = 48 * scale;
-      const anchorY = size * 1.1;
-      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 24 24">
-        <defs><filter id="glow" height="300%" width="300%" x="-75%" y="-75%">
-          <feDropShadow dx="0" dy="0" stdDeviation="3" flood-color="${glowColor}" flood-opacity="0.8"/>
-        </filter></defs>
-        <path d="M12 2C8 2 5 5.1 5 9c0 4.4 7 13 7 13s7-8.6 7-13c0-3.9-3-7-7-7z"
-              fill="#121B22" filter="url(#glow)"/>
-        <path d="M13 7h-2l-1 4h2l-1 4 4-5h-2l1-3z" fill="${glowColor}"/>
-      </svg>`;
-      const url = "data:image/svg+xml;base64," + btoa(svg);
-      marker.setIcon(new L.Icon({ iconUrl: url, iconSize: [size, size], iconAnchor: [size/2, anchorY] }));
-    }
-  }, 16);
-
-    
-    // On popup close, smoothly shrink back
-    const closePopup = () => {
-      document.getElementById("custom-popup")?.remove();
-    };
-
-    document.getElementById("close-popup")?.addEventListener("click", closePopup);
+  marker.style.transform = "scale(1)";
+  marker.style.filter = "none";
+}
 
 
-  }
 
  return (
     <>
@@ -824,62 +497,201 @@ function smoothShrinkMarker(marker) {
         </svg>
       </button> */}
 
-    <Box sx={{ position: "relative", height: "calc(100dvh - 68px)", width: "100%", overflow: "hidden" }}>
-{/* Leaflet MapContainer replaces the old map div */}
-            <MapContainer
-              center={[18.5204, 73.8567]}
-              zoom={12}
-              style={{ height: "100%", width: "100%" }}
-              whenCreated={(mapInstance) => {
-                // console.log("[Map] Ready");
-                mapRef.current = mapInstance;
-              }}
-            >
-            <TileLayer
-              url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-              attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-            />
-            {/* Render a Marker for each device */}
-            {devices.map((device, idx) => {
-              if (typeof device.lat !== "number" || typeof device.lng !== "number") return null;
-              const glowColor = device.status === "Available" ? "#04BFBF"
-                                : device.status === "Occupied"  ? "#F2A007" : "#888888";
-              const svg = `
-                <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24">
-                  <defs>
-                    <filter id="glow" height="300%" width="300%" x="-75%" y="-75%">
-                      <feDropShadow dx="0" dy="0" stdDeviation="3" flood-color="${glowColor}" flood-opacity="0.8"/>
-                    </filter>
-                  </defs>
-                  <path d="M12 2C8 2 5 5.1 5 9c0 4.4 7 13 7 13s7-8.6 7-13c0-3.9-3-7-7-7z"
-                        fill="#121B22" filter="url(#glow)"/>
-                  <path d="M13 7h-2l-1 4h2l-1 4 4-5h-2l1-3z" fill="${glowColor}"/>
-                </svg>
-              `;
-              const iconUrl = "data:image/svg+xml;base64," + btoa(svg);
-              const icon = new L.Icon({
-                iconUrl,
-                iconSize: [36, 36],
-                iconAnchor: [18, 36],
-              });
-              const handleMarkerClick = (e, device) => {
-              const marker = e.target; // Leaflet marker instance
-              showDevicePopup(device, marker);
-            };
+<Box
+  sx={{
+    position: "relative",
+    height: "calc(100dvh - 68px)",
+    width: "100%",
+    overflow: "hidden",
+  }}
+>
+  <VizMap
+    devices={devices}
+    onDeviceClick={showDevicePopup}
+  />
+</Box>
 
-              return (
-                <Marker
-                  key={device.device_id || idx}
-                  position={[device.lat, device.lng]}
-                  icon={icon}
-                  eventHandlers={{ click: (e) => handleMarkerClick(e, device) }}
-                />
-              );
-            })}
-          </MapContainer>
 
-            
-         </Box>
+{/* DEVICE DETAILS POPUP */}
+{selectedDevice && (
+  <div
+    className={`viz-device-popup-overlay ${
+      isDevicePopupOpen ? "is-open" : "is-closing"
+    }`}
+    onClick={closeDevicePopup}
+  >
+    <div
+      className="viz-device-popup-sheet"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Charging point details"
+      onClick={(e) => e.stopPropagation()}
+      onAnimationEnd={(e) => {
+        if (
+          e.target === e.currentTarget &&
+          !isDevicePopupOpen
+        ) {
+          setSelectedDevice(null);
+        }
+      }}
+    >
+      {/* Top handle */}
+      <div className="viz-device-popup-handle" />
+
+      {/* Header */}
+      <div className="viz-device-popup-header">
+        <div className="viz-device-popup-brand">
+          <div className="viz-device-popup-icon">
+            <EvStationRoundedIcon />
+          </div>
+
+          <div className="viz-device-popup-heading">
+            <span className="viz-device-popup-eyebrow">
+              VIZ CHARGING POINT
+            </span>
+
+            <h2>
+              {selectedDevice.location || "Charging Station"}
+            </h2>
+
+            <p>
+              {selectedDevice.charger_type || "EV Charging Point"}
+            </p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          className="viz-device-popup-close"
+          onClick={closeDevicePopup}
+          aria-label="Close charger details"
+        >
+          ✕
+        </button>
+      </div>
+
+      {/* Status */}
+      <div className="viz-device-popup-status-row">
+        <span
+          className={`viz-device-status-dot ${
+            selectedDevice.status === "Available"
+              ? "available"
+              : selectedDevice.status === "Occupied"
+              ? "occupied"
+              : "offline"
+          }`}
+        />
+
+        <span
+          className={`viz-device-status-text ${
+            selectedDevice.status === "Available"
+              ? "available"
+              : selectedDevice.status === "Occupied"
+              ? "occupied"
+              : "offline"
+          }`}
+        >
+          {selectedDevice.status || "Unknown"}
+        </span>
+
+        <span className="viz-device-popup-status-caption">
+          Charger status
+        </span>
+      </div>
+
+      {/* Details */}
+      <div className="viz-device-popup-details">
+        <div className="viz-device-detail-card">
+          <span>Charging rate</span>
+          <strong>
+            ₹{selectedDevice.rate ?? 0}
+          </strong>
+          <small>per kWh</small>
+        </div>
+
+        <div className="viz-device-detail-card">
+          <span>Charger type</span>
+          <strong>
+            {selectedDevice.charger_type || "N/A"}
+          </strong>
+          <small>Charging point</small>
+        </div>
+      </div>
+
+      {/* Location */}
+      <div className="viz-device-popup-location">
+        <div className="viz-device-location-icon">
+          <svg
+            viewBox="0 0 24 24"
+            width="19"
+            height="19"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+          >
+            <path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z" />
+            <circle cx="12" cy="10" r="2.5" />
+          </svg>
+        </div>
+
+        <div>
+          <span>Charging station location</span>
+          <p>{selectedDevice.location || "Location unavailable"}</p>
+        </div>
+      </div>
+
+      {/* Actions */}
+      <div className="viz-device-popup-actions">
+        <button
+          type="button"
+          className="viz-device-connect-btn"
+          disabled={selectedDevice.status !== "Available"}
+          onClick={() => {
+            if (selectedDevice.status === "Available") {
+              closeDevicePopup();
+              navigate("/qr-scanner");
+            }
+          }}
+        >
+          <EvStationRoundedIcon />
+          <span>
+            {selectedDevice.status === "Available"
+              ? "Connect with Charger"
+              : "Currently Unavailable"}
+          </span>
+          <ArrowForwardRoundedIcon />
+        </button>
+
+        <button
+          type="button"
+          className="viz-device-directions-btn"
+          onClick={() => {
+            const lat = selectedDevice.lat;
+            const lng = selectedDevice.lng;
+
+            closeDevicePopup();
+            getDirections(lat, lng);
+          }}
+          aria-label="Get directions"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            width="21"
+            height="21"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M3 11.5 20.5 3l-8.5 17.5-2-7-7-2Z" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </div>
+)}
+
 
 {/* ── GUEST LOGIN PROMPT MODAL ── */}
       {showLoginPrompt && !token && (
