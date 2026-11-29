@@ -618,28 +618,7 @@ function smoothShrinkMarker(marker) {
         </div>
       </div>
 
-      {/* Location */}
-      <div className="viz-device-popup-location">
-        <div className="viz-device-location-icon">
-          <svg
-            viewBox="0 0 24 24"
-            width="19"
-            height="19"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.8"
-          >
-            <path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z" />
-            <circle cx="12" cy="10" r="2.5" />
-          </svg>
-        </div>
-
-        <div>
-          <span>Charging station location</span>
-          <p>{selectedDevice.location || "Location unavailable"}</p>
-        </div>
-      </div>
-
+    
       {/* Actions */}
       <div className="viz-device-popup-actions">
         <button
@@ -653,7 +632,6 @@ function smoothShrinkMarker(marker) {
             }
           }}
         >
-          <EvStationRoundedIcon />
           <span>
             {selectedDevice.status === "Available"
               ? "Connect with Charger"
