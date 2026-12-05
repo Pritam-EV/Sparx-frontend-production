@@ -133,8 +133,8 @@ const html = `
         class="viz-device-pin"
         xmlns="http://www.w3.org/2000/svg"
         viewBox="0 0 48 58"
-        width="48"
-        height="58"
+        width="28"
+        height="26"
         aria-hidden="true"
       >
         <defs>
@@ -183,8 +183,8 @@ const html = `
   return L.divIcon({
     html,
     className: "viz-device-marker-host",
-    iconSize: [48, 58],
-    iconAnchor: [24, 56],
+      iconSize: [40, 48],
+  iconAnchor: [14, 32],
   });
 };
 
@@ -520,7 +520,7 @@ const VizMap = ({
           center={[18.5204, 73.8567]}
           zoom={12}
           minZoom={3}
-          maxZoom={18}
+          maxZoom={17}
           zoomControl={false}
           attributionControl={true}
           scrollWheelZoom={true}
@@ -533,8 +533,8 @@ const VizMap = ({
           url={getTileUrl(MAP_BASE_STYLES, theme)}
           attribution={MAP_ATTRIBUTION}
           subdomains="abcd"
-          maxZoom={18}
-          maxNativeZoom={18}
+          maxZoom={17}
+          maxNativeZoom={17}
           detectRetina={true}
         />
 
@@ -543,8 +543,8 @@ const VizMap = ({
           key={`labels-${theme}`}
           url={getTileUrl(MAP_LABEL_STYLES, theme)}
           subdomains="abcd"
-          maxZoom={18}
-          maxNativeZoom={18}
+          maxZoom={17}
+          maxNativeZoom={17}
           detectRetina={true}
           opacity={1}
         />

@@ -739,7 +739,7 @@ const TransactionHistory = () => {
 
             <div className="tx-stat-pill">
               <span className="tx-stat-caption">
-                <span style={{ color: "#008764" }}>↑</span> Credited / Refund
+                <span style={{ color: "#008764" }}>↑</span> Refund
               </span>
               <div className="tx-stat-val credit">₹{stats.totalCredited.toFixed(2)}</div>
             </div>
